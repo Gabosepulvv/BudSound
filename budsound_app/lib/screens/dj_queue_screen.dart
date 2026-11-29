@@ -314,7 +314,40 @@ class _DjQueueScreenState extends State<DjQueueScreen> {
 
   /// Deja un registro con timestamp de que la canción sonó — es la
   /// evidencia que se usaría para disputar un contracargo de MercadoPago.
+  /// Pide confirmación aparte de "Aceptar" (mismo patrón que
+  /// `_confirmarYResolver`) para que marcarla como reproducida sea un acto
+  /// consciente del DJ, no un toque de más mientras gestiona la cola — ya
+  /// que este registro es la evidencia real ante un contracargo.
   Future<void> _marcarReproducida(SongRequestModel solicitud) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          '¿Confirmas que ya sonó?',
+          style: TextStyle(color: AppColors.white),
+        ),
+        content: Text(
+          '"${solicitud.titulo}" de ${solicitud.artista}. '
+          'Esto queda registrado como evidencia de que se reprodujo.',
+          style: const TextStyle(color: AppColors.lavender),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar',
+                style: TextStyle(color: AppColors.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('Confirmar',
+                style: TextStyle(color: AppColors.success)),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    if (!mounted) return;
     setState(() => _resolviendo.add(solicitud.id));
     try {
       await _requestService.marcarReproducida(solicitud.id);

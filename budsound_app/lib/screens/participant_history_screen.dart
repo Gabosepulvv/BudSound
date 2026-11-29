@@ -7,7 +7,6 @@ import '../theme/app_motion.dart';
 import '../utils/clp_format.dart';
 import '../widgets/animated_count.dart';
 import '../widgets/fade_slide_in.dart';
-import '../widgets/glow_logo.dart';
 import '../widgets/loading_placeholder.dart';
 
 /// Historial de propinas del Participante a través de TODOS sus eventos —
@@ -82,13 +81,7 @@ class _ParticipantHistoryScreenState extends State<ParticipantHistoryScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         titleSpacing: 16,
-        title: const Row(
-          children: [
-            GlowLogo(size: 30),
-            SizedBox(width: 10),
-            Text('Historial de propinas'),
-          ],
-        ),
+        title: const Text('Historial de propinas'),
       ),
       body: RefreshIndicator(
         onRefresh: () async => _recargar(),

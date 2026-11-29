@@ -52,7 +52,7 @@ module.exports = {
   // de verificación) — en Railway, el dominio que genera "Networking ->
   // Generate Domain" (ver RAILWAY_DEPLOY.md).
   publicUrl: process.env.PUBLIC_URL || `http://localhost:${Number(process.env.PORT) || 3000}`,
-  commissionRate: Number(process.env.BUDSOUND_COMMISSION_RATE) || 0.08,
+  commissionRate: Number(process.env.BUDSOUND_COMMISSION_RATE) || 0.18,
   // Ver CLAUDE.md, riesgo "Autorización de pago vs. captura": una solicitud
   // pendiente no puede quedar colgada para siempre. 7 minutos porque es un
   // evento en vivo — el Participante está ahí mismo esperando una

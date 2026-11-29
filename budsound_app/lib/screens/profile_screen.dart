@@ -678,16 +678,6 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   delay: const Duration(milliseconds: 180),
                   child: _tarjetaAccesibilidad(),
                 ),
-                const SizedBox(height: 16),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 240),
-                  child: _fila(
-                    'Sesión',
-                    sesion.hasSession
-                        ? 'Iniciada y guardada en este dispositivo'
-                        : '—',
-                  ),
-                ),
                 const SizedBox(height: 12),
                 Text(
                   esDj
@@ -1505,36 +1495,6 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     );
   }
 
-  Widget _fila(String etiqueta, String valor) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              etiqueta,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              valor,
-              style: const TextStyle(
-                color: AppColors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 enum _OpcionFoto { camara, galeria, quitar }

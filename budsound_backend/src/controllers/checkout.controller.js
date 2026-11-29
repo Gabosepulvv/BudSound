@@ -104,13 +104,13 @@ async function paginaCheckout(req, res) {
   p { color:#9aa0b4; margin-top:0; font-size:13px; }
   #estado { margin-top:12px; font-size:14px; color:#9aa0b4; min-height:18px; font-weight:600; }
   #estado.error { color:#ff6b6b; }
-  #diag { margin-top:8px; font-size:11px; color:#4a5168; white-space:pre-wrap; word-break:break-all; }
   #formTarjetaGuardada { display:none; flex-direction:column; gap:10px; }
   #formTarjetaGuardada select { background:#161622; color:#fff; border:1px solid #2a2a3d; border-radius:8px; padding:10px; font-size:14px; }
   #formTarjetaGuardada .cvvCaja { height:20px; display:flex; align-items:center; border:1px solid #2a2a3d; border-radius:8px; padding:8px 10px; background:#161622; }
   #formTarjetaGuardada button { background:#c6ff3d; color:#0b0b14; border:none; border-radius:8px; padding:12px; font-size:15px; font-weight:700; }
   #usarOtraTarjeta, #usarTarjetaGuardada { background:none; border:none; color:#9aa0b4; text-decoration:underline; font-size:13px; align-self:flex-start; padding:4px 0; }
   #usarTarjetaGuardada { margin-bottom:8px; }
+  #avisoGuardado { display:none; align-items:center; gap:8px; background:#161622; border:1px solid #2a2a3d; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:12px; color:#9aa0b4; }
 </style>
 </head>
 <body>
@@ -123,30 +123,29 @@ async function paginaCheckout(req, res) {
     <button type="button" id="usarOtraTarjeta">Usar otra tarjeta</button>
   </form>
   <button type="button" id="usarTarjetaGuardada" style="display:none">Usar tarjeta guardada</button>
+  <div id="avisoGuardado">🔒 Vamos a guardar esta tarjeta para que tu próxima propina solo te pida el CVV.</div>
   <div id="cardPaymentBrick_container"></div>
   <div id="estado">Cargando formulario de pago…</div>
-  <div id="diag"></div>
   <script>
     // El título/artista vienen de resultados de iTunes, no de BudSound —
     // se escapa "</script" para que un título con esa secuencia literal no
     // pueda cortar el bloque de script.
     const datos = ${JSON.stringify(datos).replace(/</g, '\\u003c')};
     const estadoEl = document.getElementById('estado');
-    const diagEl = document.getElementById('diag');
     const mp = new MercadoPago(${JSON.stringify(env.mercadopago.publicKey)}, { locale: 'es-CL' });
 
     function avisarFlutter(mensaje) {
       if (window.BudSoundCheckout) window.BudSoundCheckout.postMessage(mensaje);
     }
 
-    // Red de seguridad de diagnóstico: cualquier error de JS que no haya
-    // pasado por nuestro propio try/catch (ej. una excepción dentro del
-    // Brick de MercadoPago) igual queda visible EN LA PANTALLA, no solo en
-    // el logcat — así una captura de pantalla alcanza para saber qué pasó,
-    // sin necesitar conectar el celular a una computadora.
+    // Antes esto también se mostraba en pantalla (un panel de diagnóstico
+    // visible) para poder diagnosticar sin conectar el celular a una
+    // computadora — ya cumplió su propósito mientras se armaba el flujo
+    // completo. Ahora solo queda en el logcat (adb logcat, o
+    // console.log del WebView) para no exponerle texto de depuración a
+    // quien está pagando.
     function diag(texto) {
       console.log('[BudSound]', texto);
-      diagEl.textContent = (diagEl.textContent ? diagEl.textContent + '\\n' : '') + texto;
     }
     // Expuesta en window para que Flutter también pueda escribir acá (ver
     // McpCheckoutScreen._diag) — así el panel de diagnóstico muestra una
@@ -190,7 +189,13 @@ async function paginaCheckout(req, res) {
     const formTarjetaGuardada = document.getElementById('formTarjetaGuardada');
     const cardPaymentBrickContainer = document.getElementById('cardPaymentBrick_container');
     const botonUsarTarjetaGuardada = document.getElementById('usarTarjetaGuardada');
+    const avisoGuardadoEl = document.getElementById('avisoGuardado');
     const tieneTarjetasGuardadas = Boolean(datos.tarjetasGuardadas && datos.tarjetasGuardadas.length > 0);
+    // Toda tarjeta NUEVA que se paga acá queda guardada en MercadoPago (ver
+    // request.controller.js, guardarTarjetaEnCustomer) — no solo "la
+    // primera vez". Mientras haya un customerId resuelto (ver
+    // mp-customer.helper.js), avisamos para que no sea una sorpresa.
+    const puedeGuardarTarjeta = Boolean(datos.customerId);
     let campoCvv = null;
     let brickController = null;
     let brickMontando = false;
@@ -220,6 +225,7 @@ async function paginaCheckout(req, res) {
       formTarjetaGuardada.style.display = 'none';
       cardPaymentBrickContainer.style.display = '';
       botonUsarTarjetaGuardada.style.display = tieneTarjetasGuardadas ? '' : 'none';
+      avisoGuardadoEl.style.display = puedeGuardarTarjeta ? 'flex' : 'none';
       desmontarCampoCvv();
       if (!brickController && !brickMontando) {
         brickMontando = true;
@@ -230,11 +236,21 @@ async function paginaCheckout(req, res) {
     function mostrarTarjetaGuardada() {
       cardPaymentBrickContainer.style.display = 'none';
       botonUsarTarjetaGuardada.style.display = 'none';
+      avisoGuardadoEl.style.display = 'none';
       formTarjetaGuardada.style.display = 'flex';
       estadoEl.textContent = '';
       desmontarBrick();
       if (!campoCvv) {
-        campoCvv = mp.fields.create('securityCode', { placeholder: 'CVV' });
+        // Sin "style", el iframe de Secure Fields escribe el CVV en negro
+        // por defecto — invisible sobre el fondo oscuro de #cvvContainer.
+        campoCvv = mp.fields.create('securityCode', {
+          placeholder: 'CVV',
+          style: {
+            color: '#ffffff',
+            fontSize: '14px',
+            '::placeholder': { color: '#6b7280' },
+          },
+        });
         campoCvv.mount('cvvContainer');
       }
     }

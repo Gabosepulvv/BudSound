@@ -73,6 +73,7 @@ class _ParticipantEventScreenState extends State<ParticipantEventScreen>
           _cargarMisSolicitudes();
         },
         onDesconectado: () => setState(() => _conectado = false),
+        onEventoCerrado: _manejarEventoCerrado,
       );
     _cargarMisSolicitudes();
     _reintentarPendientes();
@@ -86,6 +87,40 @@ class _ParticipantEventScreenState extends State<ParticipantEventScreen>
     _busqueda.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  /// El DJ cerró el evento mientras el Participante seguía acá adentro
+  /// (`En vivo`) — antes esto no avisaba nada, la pantalla se quedaba
+  /// mostrando un evento que ya no existe. Limpia el código guardado (igual
+  /// que `InicioScreen` cuando lo detecta al volver a entrar) y avisa antes
+  /// de volver atrás, en vez de dejar que el Participante siga buscando
+  /// canciones para un evento ya cerrado.
+  Future<void> _manejarEventoCerrado() async {
+    if (!mounted) return;
+    await SessionService.instance.limpiarUltimoEventoCode();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('El evento finalizó',
+            style: TextStyle(color: AppColors.white)),
+        content: const Text(
+          'El DJ cerró este evento. Ya no puedes seguir pidiendo canciones acá.',
+          style: TextStyle(color: AppColors.lavender),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Entendido',
+                style: TextStyle(color: AppColors.limeGreen)),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   /// Dejar el evento actual sin esperar a que cierre — el participante lo

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/user_role.dart';
 import '../services/session_service.dart';
 import '../theme/app_colors.dart';
-import '../widgets/glow_logo.dart';
 import 'dj_events_screen.dart';
 import 'participant_join_screen.dart';
 
@@ -20,13 +19,7 @@ class LiveScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         titleSpacing: 16,
-        title: const Row(
-          children: [
-            GlowLogo(size: 34),
-            SizedBox(width: 10),
-            Text('En vivo'),
-          ],
-        ),
+        title: const Text('En vivo'),
       ),
       // Sin `const` a propósito: si fueran const, Flutter los trataría como
       // el mismo objeto en cada rebuild y nunca reconstruiría esta rama —

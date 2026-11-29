@@ -28,6 +28,12 @@ class _ShellScreenState extends State<ShellScreen> {
   // se unió/creó/cerró mientras se estaba en otra pestaña). Sin efecto para
   // el DJ, que no tiene esta pestaña.
   int _inicioTick = 0;
+  // Mismo truco para "Perfil": sin esto, pagar una propina (que guarda la
+  // tarjeta) o cerrar un evento (que cambia las estadísticas del DJ)
+  // mientras se estaba en otra pestaña no se reflejaba hasta reabrir la
+  // app — Perfil seguía mostrando los datos que tenía cuando se montó la
+  // primera vez.
+  int _perfilTick = 0;
 
   bool get _esDj => SessionService.instance.rol == UserRole.dj;
 
@@ -59,6 +65,8 @@ class _ShellScreenState extends State<ShellScreen> {
     setState(() {
       _indice = indice;
       if (!_esDj && indice == 0) _inicioTick++;
+      final indicePerfil = _esDj ? 1 : 2;
+      if (indice == indicePerfil) _perfilTick++;
     });
   }
 
@@ -80,14 +88,13 @@ class _ShellScreenState extends State<ShellScreen> {
             index: _indice,
             children: esDj
                 // ignore: prefer_const_constructors
-                ? [LiveScreen(), ProfileScreen()]
+                ? [LiveScreen(), ProfileScreen(key: ValueKey(_perfilTick))]
                 : [
                     InicioScreen(
                         key: ValueKey(_inicioTick), onIrAEnVivo: _irAEnVivo),
                     // ignore: prefer_const_constructors
                     LiveScreen(),
-                    // ignore: prefer_const_constructors
-                    ProfileScreen(),
+                    ProfileScreen(key: ValueKey(_perfilTick)),
                   ],
           ),
           bottomNavigationBar: _BarraFlotante(

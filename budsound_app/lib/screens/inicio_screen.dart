@@ -10,7 +10,6 @@ import '../utils/image_data_url.dart';
 import '../widgets/avatar_encabezado.dart';
 import '../widgets/event_banner_image.dart';
 import '../widgets/fade_slide_in.dart';
-import '../widgets/glow_logo.dart';
 import '../widgets/live_dot.dart';
 import '../widgets/loading_placeholder.dart';
 import '../widgets/neon_gradient_button.dart';
@@ -46,8 +45,10 @@ class _InicioScreenState extends State<InicioScreen> {
 
   Future<void> _cargar() async {
     setState(() => _cargando = true);
+    String? avisoEventoCerrado;
     try {
-      final evento = await _buscarUltimoEventoDelParticipante();
+      final (evento, aviso) = await _buscarUltimoEventoDelParticipante();
+      avisoEventoCerrado = aviso;
       if (!mounted) return;
       setState(() {
         _evento = evento;
@@ -60,18 +61,32 @@ class _InicioScreenState extends State<InicioScreen> {
         _cargando = false;
       });
     }
+    // Antes esto se perdía en silencio: el código guardado se limpiaba y la
+    // pantalla volvía al estado "sin evento" sin que el Participante supiera
+    // por qué (¿nunca escaneó nada? ¿el evento terminó?). Mostrar el mensaje
+    // real del backend (409 "ya fue cerrado" vs. 404 "no existe") distingue
+    // los dos casos.
+    if (avisoEventoCerrado != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(avisoEventoCerrado),
+          backgroundColor: AppColors.surfaceHigh,
+        ),
+      );
+    }
   }
 
-  Future<EventModel?> _buscarUltimoEventoDelParticipante() async {
+  Future<(EventModel?, String?)> _buscarUltimoEventoDelParticipante() async {
     final code = SessionService.instance.ultimoEventoCode;
-    if (code == null) return null;
+    if (code == null) return (null, null);
 
     try {
-      return await _eventService.buscarPorCodigo(code);
-    } on ApiException {
+      final evento = await _eventService.buscarPorCodigo(code);
+      return (evento, null);
+    } on ApiException catch (e) {
       // El evento ya no existe o fue cerrado: el código guardado ya no sirve.
       await SessionService.instance.limpiarUltimoEventoCode();
-      return null;
+      return (null, e.message);
     }
   }
 
@@ -93,13 +108,7 @@ class _InicioScreenState extends State<InicioScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         titleSpacing: 16,
-        title: const Row(
-          children: [
-            GlowLogo(size: 34),
-            SizedBox(width: 10),
-            Text('Inicio'),
-          ],
-        ),
+        title: const Text('Inicio'),
       ),
       body: RefreshIndicator(
         onRefresh: _cargar,

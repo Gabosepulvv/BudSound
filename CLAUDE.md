@@ -159,10 +159,11 @@ cliente, pago por transferencia bancaria.
 
 ## Modelo de negocio
 
-Gratis para el DJ. BudSound cobra una comisión de 10% sobre lo recaudado
+Gratis para el DJ. BudSound cobra una comisión de 18% sobre lo recaudado
 en cada evento, aplicada automáticamente en cada transacción aceptada
-(subida desde 8% el 2026-11-14, decisión del equipo). Configurable vía
-`BUDSOUND_COMMISSION_RATE` en el backend.
+(subida desde 10% el 2026-11-29, decisión del equipo — antes había subido
+de 8% a 10% el 2026-11-14). Configurable vía `BUDSOUND_COMMISSION_RATE`
+en el backend.
 
 ## Riesgos nuevos y mitigaciones (post Fase 1)
 
