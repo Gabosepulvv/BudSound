@@ -28,6 +28,7 @@ flowchart LR
         CU15(["Rechazar solicitud"])
         CU16(["Marcar canción<br/>como reproducida"])
         CU17(["Ver estadísticas<br/>y recaudación"])
+        CU18(["Ver/borrar<br/>tarjetas guardadas"])
     end
 
     Participante --> CU1
@@ -38,6 +39,7 @@ flowchart LR
     Participante --> CU10
     Participante --> CU11
     Participante --> CU12
+    Participante --> CU18
 
     DJ --> CU1
     DJ --> CU2
@@ -68,3 +70,4 @@ flowchart LR
 | Aceptar solicitud | DJ | Marca la solicitud como aceptada; se captura (cobra) la propina reservada. |
 | Rechazar solicitud | DJ | Marca la solicitud como rechazada; se libera la propina reservada, sin cobrar nada. |
 | Conectar cuenta de MercadoPago | DJ | Autoriza a BudSound (OAuth) para que las propinas de sus eventos se cobren directo en su propia cuenta. |
+| Ver/borrar tarjetas guardadas | Participante | Después de pagar con una tarjeta nueva, queda guardada en MercadoPago — la próxima propina solo pide el CVV. Desde Perfil puede ver qué tarjeta tiene guardada y borrarla. |

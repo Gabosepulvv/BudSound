@@ -3,7 +3,10 @@
 Clases de datos (`lib/models/`) que la app Flutter usa para representar lo
 que recibe del backend. No son clases de negocio con lógica propia (eso
 vive en los `services/` y en el backend) — son el espejo tipado de las
-filas de `schema.sql` en el lado de la app.
+filas de `schema.sql` en el lado de la app. `TarjetaGuardada` es la
+excepción: no tiene fila propia en `schema.sql` (ver modelo-datos.md,
+`mp_customer_id`) — sus datos viven del lado de MercadoPago, la app solo
+los refleja.
 
 ```mermaid
 classDiagram
@@ -72,9 +75,17 @@ classDiagram
         +String status
     }
 
+    class TarjetaGuardada {
+        +String id
+        +String? ultimosDigitos
+        +String? franquicia
+        +String vencimiento
+    }
+
     UserModel "1" --> "0..1" UserRole : rol
     UserModel "1" --> "0..*" EventModel : crea (DJ)
     UserModel "1" --> "0..*" SongRequestModel : pide (Participante)
     EventModel "1" --> "0..*" SongRequestModel : recibe
     SongRequestModel "1" --> "0..1" TransactionModel : genera
+    UserModel "1" --> "0..*" TarjetaGuardada : guarda (Participante, en MercadoPago)
 ```

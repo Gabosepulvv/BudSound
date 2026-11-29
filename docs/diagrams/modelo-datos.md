@@ -22,6 +22,7 @@ erDiagram
         bigint mp_collector_id "OAuth MercadoPago del DJ"
         text mp_access_token
         text mp_nickname
+        text mp_customer_id "Customer de MercadoPago (solo Participante) — tarjeta guardada"
         timestamptz created_at
     }
 
@@ -76,3 +77,8 @@ erDiagram
 - Las claves foráneas usan `ON DELETE CASCADE`: borrar un usuario borra
   sus eventos/solicitudes; borrar un evento borra sus solicitudes; borrar
   una solicitud borra su transacción.
+- `mp_customer_id` (agregado 2026-11-24) no tiene una tabla propia: la
+  tarjeta guardada en sí vive del lado de MercadoPago, acá solo se guarda
+  la referencia al "Customer". Un solo valor por Participante alcanza para
+  pagarle a cualquier DJ, porque el tokenizado de la tarjeta siempre pasa
+  por la cuenta central de BudSound (ver CLAUDE.md, "Tarjetas guardadas").

@@ -38,6 +38,7 @@ sequenceDiagram
     BE->>DB: UPDATE song_requests.status
 
     alt Aceptada y con credenciales reales
+        Note over BE,MP: Si el DJ conectó su propia cuenta (OAuth),<br/>se captura ahí mismo con application_fee<br/>= comisión de BudSound (18%). Si no, en la<br/>cuenta central — ver CLAUDE.md, "¿A quién<br/>le llega la plata primero?"
         BE->>MP: Captura el pago (capture:true)
         MP-->>BE: approved / accredited
         BE->>DB: UPDATE transactions (APROBADA)
@@ -50,6 +51,14 @@ sequenceDiagram
     BE->>Socket: emit request:resolved
     Socket-->>App: Estado actualizado
     App-->>P: Ve si fue aceptada o rechazada, en vivo
+
+    opt Solo si fue ACEPTADA
+        DJ->>App: Confirma "¿ya sonó?"
+        App->>BE: PATCH /requests/:id/played
+        BE->>DB: UPDATE reproducida_at = now()
+        Note over BE,DB: Evidencia con timestamp para disputar<br/>un contracargo ante MercadoPago
+        BE->>Socket: emit request:played
+    end
 ```
 
 ## Caso alternativo: el DJ no responde a tiempo
