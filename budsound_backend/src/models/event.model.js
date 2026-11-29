@@ -94,11 +94,11 @@ async function cerrar(id) {
 async function resumenRecaudacion(eventId) {
   const { rows } = await pool.query(
     `SELECT
-       COUNT(*) FILTER (WHERE sr.status = 'ACEPTADA') AS solicitudes_aceptadas,
-       COUNT(*) AS solicitudes_totales,
-       COALESCE(SUM(t.monto_bruto_clp) FILTER (WHERE t.status = 'APROBADA'), 0) AS recaudacion_bruta_clp,
-       COALESCE(SUM(t.comision_clp) FILTER (WHERE t.status = 'APROBADA'), 0) AS comision_total_clp,
-       COALESCE(SUM(t.monto_neto_clp) FILTER (WHERE t.status = 'APROBADA'), 0) AS recaudacion_neta_clp
+       COUNT(*) FILTER (WHERE sr.status = 'ACEPTADA')::int AS solicitudes_aceptadas,
+       COUNT(*)::int AS solicitudes_totales,
+       COALESCE(SUM(t.monto_bruto_clp) FILTER (WHERE t.status = 'APROBADA'), 0)::int AS recaudacion_bruta_clp,
+       COALESCE(SUM(t.comision_clp) FILTER (WHERE t.status = 'APROBADA'), 0)::int AS comision_total_clp,
+       COALESCE(SUM(t.monto_neto_clp) FILTER (WHERE t.status = 'APROBADA'), 0)::int AS recaudacion_neta_clp
      FROM song_requests sr
      LEFT JOIN transactions t ON t.request_id = sr.id
      WHERE sr.event_id = $1`,
@@ -114,10 +114,10 @@ async function resumenRecaudacion(eventId) {
 async function resumenGeneralPorDj(djId) {
   const { rows } = await pool.query(
     `SELECT
-       COUNT(DISTINCT e.id) AS eventos_totales,
-       COUNT(DISTINCT e.id) FILTER (WHERE e.status = 'CERRADO') AS eventos_cerrados,
-       COUNT(sr.id) FILTER (WHERE sr.status = 'ACEPTADA') AS solicitudes_aceptadas,
-       COALESCE(SUM(t.monto_neto_clp) FILTER (WHERE t.status = 'APROBADA'), 0) AS recaudacion_neta_clp
+       COUNT(DISTINCT e.id)::int AS eventos_totales,
+       COUNT(DISTINCT e.id) FILTER (WHERE e.status = 'CERRADO')::int AS eventos_cerrados,
+       COUNT(sr.id) FILTER (WHERE sr.status = 'ACEPTADA')::int AS solicitudes_aceptadas,
+       COALESCE(SUM(t.monto_neto_clp) FILTER (WHERE t.status = 'APROBADA'), 0)::int AS recaudacion_neta_clp
      FROM events e
      LEFT JOIN song_requests sr ON sr.event_id = e.id
      LEFT JOIN transactions t ON t.request_id = sr.id
