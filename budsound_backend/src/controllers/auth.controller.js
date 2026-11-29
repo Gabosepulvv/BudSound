@@ -8,21 +8,12 @@ const googleAuthService = require('../services/google-auth.service');
 const emailService = require('../services/email.service');
 const { ApiError } = require('../middleware/error.middleware');
 const asyncHandler = require('../utils/asyncHandler');
+const { escapeHtml } = require('../utils/escapeHtml');
 
 const ROLES_VALIDOS = ['PARTICIPANTE', 'DJ'];
 
 function emailValido(email) {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '');
-}
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[c]));
 }
 
 // Página de resultado genérica para cualquier flujo que "aterriza" desde un

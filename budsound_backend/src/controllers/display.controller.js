@@ -1,16 +1,7 @@
 const QRCode = require('qrcode');
 const eventModel = require('../models/event.model');
 const asyncHandler = require('../utils/asyncHandler');
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[c]));
-}
+const { escapeHtml } = require('../utils/escapeHtml');
 
 // Página pública (sin login) pensada para abrirse en una TV o tablet del
 // local, no en el celular del DJ — por eso el QR es gigante y no hay

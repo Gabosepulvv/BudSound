@@ -544,6 +544,25 @@ keystore de debug para probar en una máquina nueva:
   red (ver DECISIONES_TECNICAS.md, entradas 27) antes de encontrar esta
   causa.
 
+## Pruebas automatizadas
+
+Implementadas 2026-11-29 (ver `docs/pruebas/plan-de-pruebas.md` para el
+detalle caso por caso y la evidencia de la corrida): 5 pruebas unitarias +
+5 pruebas de seguridad con Jest, en `budsound_backend/tests/`. Córrelas con
+`npm test` desde `budsound_backend/` — no necesitan Postgres corriendo ni
+credenciales reales de MercadoPago (todo lo externo va mockeado).
+
+Las de seguridad verifican, de forma automática y repetible, varios de los
+hallazgos ya corregidos en la auditoría de octubre (sección de arriba):
+que `requireAuth` rechaza tokens de checkout reusados como sesión completa,
+que un token de checkout no sirve para otro evento, que los errores no
+controlados no filtran detalles internos, que el webhook de MercadoPago
+valida que `paymentId` sea numérico, y que el nombre de un evento no puede
+inyectar HTML/JS en la pantalla pública de display.
+
+**Pendiente, no hecho en esta pasada:** pruebas de integración y de
+rendimiento (sí las pide el Anexo de metodología, junto con las de arriba).
+
 ## Convenciones (ir completando a medida que el equipo decida)
 
 - Idioma del código (nombres de variables, funciones): inglés.

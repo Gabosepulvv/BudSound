@@ -10,9 +10,9 @@ const debugStream = require('../services/debug-stream.service');
 const env = require('../config/env');
 const { ApiError } = require('../middleware/error.middleware');
 const asyncHandler = require('../utils/asyncHandler');
+const { validarMonto } = require('../utils/validarMonto');
+const { calcularComision } = require('../utils/comision');
 
-const MONTO_MIN = 500;
-const MONTO_MAX = 20000;
 const CHECKOUT_TOKEN_MINUTOS_VALIDEZ = 15;
 
 // Token de alcance acotado para el WebView de pago (ver
@@ -70,12 +70,8 @@ const crear = asyncHandler(async (req, res) => {
   // error más claro, es la última barrera si alguien se salta la app y
   // pega directo contra la API.
   const monto = Number(montoClp) || 0;
-  if (monto < MONTO_MIN || monto > MONTO_MAX || monto % 50 !== 0) {
-    throw new ApiError(
-      400,
-      `El monto debe ser entre $${MONTO_MIN} y $${MONTO_MAX} CLP, en múltiplos de $50.`,
-    );
-  }
+  const { valido, mensaje } = validarMonto(monto);
+  if (!valido) throw new ApiError(400, mensaje);
   // El participante debe aceptar explícitamente que no hay devolución una
   // vez que el DJ acepte (ver CLAUDE.md, riesgo "El participante pide la
   // devolución del dinero").
@@ -120,8 +116,7 @@ const crear = asyncHandler(async (req, res) => {
     // — ver CLAUDE.md, riesgo "Autorización de pago vs. captura". Si
     // MercadoPago rechaza la tarjeta, la solicitud no llega a existir para
     // el DJ: se borra y se avisa al Participante por qué falló.
-    const comisionClp = Math.round(monto * env.commissionRate);
-    const montoNetoClp = monto - comisionClp;
+    const { comisionClp, montoNetoClp } = calcularComision(monto, env.commissionRate);
     // Si el DJ del evento conectó su propia cuenta de MercadoPago (OAuth
     // marketplace), la propina se autoriza directo ahí, con la comisión de
     // BudSound retenida vía `application_fee` — ver CLAUDE.md, "¿A quién le
@@ -258,8 +253,7 @@ async function resolverSolicitud(req, res, nuevoStatus) {
   } else if (nuevoStatus === 'ACEPTADA' && resuelta.monto_clp > 0) {
     // Sin credenciales reales (ej. otro integrante del equipo sin su propio
     // .env de sandbox): flujo simulado antiguo para poder demostrar el MVP.
-    const comisionClp = Math.round(resuelta.monto_clp * env.commissionRate);
-    const montoNetoClp = resuelta.monto_clp - comisionClp;
+    const { comisionClp, montoNetoClp } = calcularComision(resuelta.monto_clp, env.commissionRate);
 
     const pago = await mercadopagoService.crearPreferenciaDePago({
       requestId: resuelta.id,

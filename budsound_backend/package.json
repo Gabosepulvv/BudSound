@@ -7,7 +7,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "db:migrate": "node src/db/migrate.js"
+    "db:migrate": "node src/db/migrate.js",
+    "test": "jest",
+    "test:unit": "jest tests/unit",
+    "test:security": "jest tests/security"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -22,5 +25,8 @@
     "pg": "^8.13.1",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
   }
 }

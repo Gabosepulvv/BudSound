@@ -2,16 +2,7 @@ const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const mercadopagoService = require('../services/mercadopago.service');
 const { asegurarCustomerId } = require('../services/mp-customer.helper');
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[c]));
-}
+const { escapeHtml } = require('../utils/escapeHtml');
 
 // Página de checkout que se carga en un WebView para tokenizar la tarjeta
 // (la tarjeta se tokeniza con la Public Key, el número nunca llega al
