@@ -1371,14 +1371,18 @@ widgets visuales y animaciones.
   eso `DarkNeonScaffold`/`AmbientLightsBackground` quedaron con fondo plano,
   sin la mancha de luz flotante — se conservaron como wrappers vacíos para
   no tocar las pantallas que los instancian).
-- **Modo daltónico:** los getters de color siguen existiendo (siguen
-  enganchados a `ColorblindModeService`) pero ambas ramas devuelven el mismo
-  valor — azul/ámbar ya se distinguen bien en protanopia/deuteranopia/
-  tritanopia, así que la paleta nueva no necesita una alternativa. **Propuesta
-  (no ejecutada todavía, pendiente de que el equipo la confirme):** eliminar
-  `ColorblindModeService` entero, el toggle en Perfil, y los getters en
-  `AppColors` (dejarlos `static const`) — hoy no cambian nada, así que son
-  código muerto. Falta decidir esto en equipo antes de borrarlo.
+- **Modo daltónico (actualizado 2026-11-29):** tras el rediseño "Cabina
+  minimal" los dos getters devolvían el mismo valor (azul/ámbar ya se
+  distinguen bien en protanopia/deuteranopia/tritanopia), así que el toggle
+  no cambiaba nada — se propuso eliminarlo. Gabriel probó el toggle, lo
+  reportó como "no funciona" y, al preguntarle, pidió explícitamente darle
+  una función real en vez de borrarlo. `AppColors.limeGreen`/`limeDark`/
+  `danger`/`success` ahora cambian a una paleta naranja (`#E69F00`/
+  `#B37D00`), magenta (`#E64980`) y verde-azulado (`#009E73`) inspirada en
+  Okabe-Ito — deliberadamente distinta en matiz de la azul/ámbar de
+  siempre, para que el cambio se note a simple vista, y sigue siendo segura
+  bajo los tres tipos de daltonismo. `ColorblindModeService` y el toggle en
+  Perfil quedan como funcionalidad real, no como propuesta de eliminación.
 - **Tipografía (`app_theme.dart`):** una sola familia, Geist (+ Geist Mono
   para cifras). **Ojo con la versión de `google_fonts`:** la 9.0.0 (la
   última en pub.dev al momento de este cambio) migró internamente a un
@@ -1581,11 +1585,12 @@ originalmente suponían un `AnimatedList` que el flujo actual no tiene).
   corriendo en pantalla durante la sesión (sin acceso a `flutter run`/build
   directo, ver regla de este repo). Antes de dar por buena la ruta
   "Cabina minimal" hay que compilar e instalar.
-- Confirmar con el equipo la eliminación de `ColorblindModeService` (ver
-  arriba) y el rename de colores a nombres semánticos
-  (`limeGreen`→`accent`, etc., con refactor del IDE) — ambos quedan
-  pendientes a propósito, el pedido original los marca como "proponer, no
-  ejecutar".
+- ~~Confirmar con el equipo la eliminación de `ColorblindModeService`~~ —
+  resuelto 2026-11-29: Gabriel pidió lo contrario, darle una paleta
+  alternativa real (ver la entrada actualizada arriba). El rename de
+  colores a nombres semánticos (`limeGreen`→`accent`, etc., con refactor
+  del IDE) sigue pendiente a propósito, el pedido original lo marca como
+  "proponer, no ejecutar".
 
 ---
 
