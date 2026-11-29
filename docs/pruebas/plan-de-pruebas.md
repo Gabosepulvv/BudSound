@@ -1,35 +1,64 @@
 # Plan de Pruebas + Evidencias — BudSound (backend)
 
 Cubre el requisito de la metodología del ramo ("6. Pruebas" en el Anexo de
-Artefactos): pruebas unitarias y pruebas de seguridad, con sus resultados
-documentados. Las pruebas de integración/rendimiento quedan fuera del
-alcance de este documento (no se pidieron en esta pasada).
+Artefactos): unitarias, de seguridad, de integración y de rendimiento, con
+sus resultados documentados.
 
 ## Herramienta y cómo correrlas
 
-- **Framework:** [Jest](https://jestjs.io/) 29, agregado como devDependency
-  de `budsound_backend` (`package.json`).
-- **Ubicación:** `budsound_backend/tests/unit/` y `budsound_backend/tests/security/`.
+- **Framework:** [Jest](https://jestjs.io/) 29 + [supertest](https://github.com/ladjs/supertest) 7,
+  agregados como devDependency de `budsound_backend` (`package.json`).
+- **Ubicación:** `budsound_backend/tests/{unit,security,integration,performance}/`.
 - **Comandos** (desde `budsound_backend/`):
   ```
-  npm install     # instala Jest si no está (ya quedó en package.json)
-  npm test        # corre las 10 suites (unitarias + seguridad)
+  npm install              # instala Jest/supertest si no están
+  npm test                 # unitarias + seguridad (10 suites) — sin infra
   npm run test:unit
   npm run test:security
+  npm run test:integration # necesita Postgres local (ver abajo)
+  npm run test:performance # necesita Postgres local (ver abajo)
+  npm run test:all         # las 4 categorías, en ese orden
   ```
-- No requieren PostgreSQL corriendo ni credenciales reales de MercadoPago:
-  todas las dependencias externas (modelos de base de datos, servicio de
-  MercadoPago) están *mockeadas* con `jest.mock(...)` donde hace falta —
-  son pruebas rápidas (toda la suite corre en ~1.2 segundos) y deterministas.
+- **Unitarias y de seguridad:** no requieren PostgreSQL corriendo ni
+  credenciales reales de MercadoPago — todas las dependencias externas
+  están *mockeadas* con `jest.mock(...)` donde hace falta. Rápidas (~1.2s
+  en total) y deterministas.
+- **Integración y rendimiento:** corren contra un Postgres real (no
+  mockeado) — el mismo `docker-compose.yml` del proyecto, servicio
+  `postgres`, nunca contra la base de datos de producción de Railway. Antes
+  de correrlas:
+  ```
+  docker compose up -d postgres
+  cd budsound_backend
+  npm run db:migrate   # solo la primera vez, o si el volumen es nuevo
+  npm run test:integration
+  npm run test:performance
+  ```
+  `tests/integration/_env.js` fuerza `MERCADOPAGO_ACCESS_TOKEN`,
+  `BREVO_API_KEY`, etc. vacíos y `BUDSOUND_COMMISSION_RATE=0.18` para el
+  proceso de pruebas — así el resultado no depende de qué tenga el `.env`
+  local de quien las corra, y nunca se llama a MercadoPago/Brevo de
+  verdad. Cada prueba registra sus propios usuarios de prueba (emails
+  únicos con timestamp) y los borra en su `afterAll` — no dejan basura ni
+  tocan filas de otra persona en la base de datos local.
 
-## Resumen de la corrida (evidencia real, `npm test`, 2026-11-29)
+## Resumen de las 4 corridas (evidencia real, 2026-11-29)
 
 ```
+# npm test (unitarias + seguridad)
 Test Suites: 10 passed, 10 total
 Tests:       40 passed, 40 total
-Snapshots:   0 total
-Time:        1.245 s, estimated 2 s
-Ran all test suites.
+Time:        1.245 s
+
+# npm run test:integration
+Test Suites: 5 passed, 5 total
+Tests:       19 passed, 19 total
+Time:        4.992 s
+
+# npm run test:performance
+Test Suites: 4 passed, 4 total
+Tests:       4 passed, 4 total
+Time:        4.292 s
 ```
 
 ---
@@ -170,6 +199,100 @@ verificada de forma automática y repetible, en vez de confiar solo en que
   escapado (`&lt;script&gt;`), nunca como HTML ejecutable; comillas en el
   nombre no logran cerrar un atributo HTML abierto.
 - **Resultado obtenido:** ✅ PASS (2/2).
+
+---
+
+---
+
+## Pruebas de integración (5)
+
+A diferencia de las unitarias, estas SÍ cruzan todas las capas reales:
+ruta HTTP → middleware de auth → controller → modelo → Postgres real
+(vía `supertest` contra la app completa, `tests/integration/_app.js`).
+Nada de base de datos está mockeado.
+
+### I1 — Ciclo completo de registro + login
+- **Archivo:** `tests/integration/auth-cycle.test.js`
+- **Objetivo:** registrar una cuenta nueva devuelve token + usuario; un
+  segundo registro con el mismo correo da 409; login con la contraseña
+  correcta/incorrecta da 200/401; `GET /api/auth/me` con el token emitido
+  devuelve el usuario correcto (y nunca el hash de la contraseña).
+- **Resultado obtenido:** ✅ PASS (5/5).
+
+### I2 — Ciclo de vida de un evento (crear → unirse → cerrar)
+- **Archivo:** `tests/integration/event-lifecycle.test.js`
+- **Objetivo:** el DJ crea un evento (queda ACTIVO con código único); un
+  Participante lo encuentra por código; el DJ no puede tener dos eventos
+  ACTIVO a la vez (409); al cerrarlo, ese código deja de encontrarse (409
+  "ya fue cerrado") para cualquiera que lo busque después.
+- **Resultado obtenido:** ✅ PASS (4/4).
+
+### I3 — Solicitud con propina → aceptar → comisión correcta en la BD
+- **Archivo:** `tests/integration/request-commission.test.js`
+- **Objetivo:** un Participante pide una canción con $1.000 de propina; el
+  DJ la acepta; la transacción que queda en la base de datos real trae
+  `comision_clp = 180` y `monto_neto_clp = 820` (18% de $1.000) — mismo
+  número que la prueba unitaria U3, ahora verificado de punta a punta.
+- **Resultado obtenido:** ✅ PASS (2/2).
+
+### I4 — La API rechaza montos fuera de rango (no solo la UI)
+- **Archivo:** `tests/integration/monto-validation.test.js`
+- **Objetivo:** un monto bajo $500, sobre $20.000, o que no es múltiplo de
+  $50 da 400 al pegarle directo al endpoint `POST /:eventId/requests`
+  (saltándose la app) — la "última barrera" de `validarMonto` (U2) sí
+  está conectada de verdad en la ruta real.
+- **Resultado obtenido:** ✅ PASS (4/4).
+
+### I5 — Un DJ no puede gestionar el evento de otro DJ
+- **Archivo:** `tests/integration/cross-user-authorization.test.js`
+- **Objetivo:** con dos cuentas DJ reales y sesiones válidas, DJ-B no puede
+  ver la cola, aceptar una solicitud, ni cerrar el evento de DJ-A (403 en
+  los tres casos) — mismo chequeo `event.dj_id !== req.user.sub` que las
+  pruebas de seguridad de `auth.middleware.js` prueban en aislado, acá
+  verificado contra la base de datos real.
+- **Resultado obtenido:** ✅ PASS (4/4).
+
+---
+
+## Pruebas de rendimiento (4)
+
+Umbrales deliberadamente generosos (el objetivo es detectar una
+regresión grosera — ej. un N+1 nuevo, una query sin índice — corriendo
+local en Docker, no cronometrar al milisegundo contra producción).
+
+### P1 — Latencia de lectura de un evento por código
+- **Archivo:** `tests/performance/read-latency.test.js`
+- **Objetivo:** 50 lecturas secuenciales de `GET /api/events/code/:code`
+  (el endpoint que la app golpea constantemente durante un evento en
+  vivo) con promedio bajo 150ms y p95 bajo 300ms.
+- **Resultado obtenido:** ✅ PASS — promedio 3.9ms, p95 5ms, máx 6ms.
+
+### P2 — Throughput con 50 lecturas concurrentes
+- **Archivo:** `tests/performance/concurrent-reads.test.js`
+- **Objetivo:** 50 llamadas concurrentes a `/api/health` (que sí toca
+  Postgres, `SELECT 1`) responden todas 200 y el conjunto termina bajo 2
+  segundos — confirma que el pool de conexiones de `pg` las atiende en
+  paralelo en vez de hacerlas esperar en fila.
+- **Resultado obtenido:** ✅ PASS — 50 lecturas concurrentes en 104ms.
+
+### P3 — 15 solicitudes de canción concurrentes al mismo evento
+- **Archivo:** `tests/performance/concurrent-song-requests.test.js`
+- **Objetivo:** el escenario real más exigente (varios Participantes
+  pidiendo canciones al mismo tiempo apenas arranca el evento, ver
+  CLAUDE.md riesgo "Congestión de red"): 15 solicitudes en paralelo deben
+  crearse todas (201), sin ids repetidos, bajo 4 segundos. Deezer
+  (servicio externo de BPM) va mockeado para medir el tiempo propio del
+  backend, no la red de un tercero.
+- **Resultado obtenido:** ✅ PASS — 15 solicitudes concurrentes en 47ms.
+
+### P4 — Consulta agregada de estadísticas sobre historial moderado
+- **Archivo:** `tests/performance/aggregate-stats.test.js`
+- **Objetivo:** sembrando 30 eventos cerrados con 150 solicitudes
+  aceptadas/transacciones aprobadas (directo por SQL, para no medir el
+  tiempo de sembrar sino el de consultar), `GET /api/events/stats/mine`
+  —el mismo `SUM`/`COUNT` con `::int` arreglado hoy— responde bajo 500ms
+  y con los números agregados correctos como `number` real (no string).
+- **Resultado obtenido:** ✅ PASS — 8ms.
 
 ---
 

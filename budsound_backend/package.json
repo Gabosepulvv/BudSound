@@ -8,9 +8,12 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:migrate": "node src/db/migrate.js",
-    "test": "jest",
+    "test": "jest tests/unit tests/security",
     "test:unit": "jest tests/unit",
-    "test:security": "jest tests/security"
+    "test:security": "jest tests/security",
+    "test:integration": "jest tests/integration --runInBand",
+    "test:performance": "jest tests/performance --runInBand",
+    "test:all": "jest tests/unit tests/security && npm run test:integration && npm run test:performance"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -27,6 +30,7 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "jest": "^29.7.0"
+    "jest": "^29.7.0",
+    "supertest": "^7.3.2"
   }
 }

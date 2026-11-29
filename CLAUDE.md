@@ -547,10 +547,16 @@ keystore de debug para probar en una máquina nueva:
 ## Pruebas automatizadas
 
 Implementadas 2026-11-29 (ver `docs/pruebas/plan-de-pruebas.md` para el
-detalle caso por caso y la evidencia de la corrida): 5 pruebas unitarias +
-5 pruebas de seguridad con Jest, en `budsound_backend/tests/`. Córrelas con
-`npm test` desde `budsound_backend/` — no necesitan Postgres corriendo ni
-credenciales reales de MercadoPago (todo lo externo va mockeado).
+detalle caso por caso y la evidencia de cada corrida): 5 unitarias + 5 de
+seguridad + 5 de integración + 4 de rendimiento, con Jest (+ supertest para
+integración/rendimiento), en `budsound_backend/tests/`.
+
+- `npm test` (unitarias + seguridad): no necesitan Postgres corriendo ni
+  credenciales reales de MercadoPago — todo lo externo va mockeado.
+- `npm run test:integration` / `npm run test:performance`: sí necesitan el
+  Postgres local del propio `docker-compose.yml` del proyecto
+  (`docker compose up -d postgres`, nunca la base de Railway) — ver el
+  plan de pruebas para el paso a paso completo.
 
 Las de seguridad verifican, de forma automática y repetible, varios de los
 hallazgos ya corregidos en la auditoría de octubre (sección de arriba):
@@ -558,10 +564,14 @@ que `requireAuth` rechaza tokens de checkout reusados como sesión completa,
 que un token de checkout no sirve para otro evento, que los errores no
 controlados no filtran detalles internos, que el webhook de MercadoPago
 valida que `paymentId` sea numérico, y que el nombre de un evento no puede
-inyectar HTML/JS en la pantalla pública de display.
-
-**Pendiente, no hecho en esta pasada:** pruebas de integración y de
-rendimiento (sí las pide el Anexo de metodología, junto con las de arriba).
+inyectar HTML/JS en la pantalla pública de display. Las de integración
+prueban los mismos flujos de punta a punta contra una base de datos real
+(registro/login, ciclo de vida de un evento, comisión de una propina
+aceptada, validación de monto, autorización entre DJs). Las de rendimiento
+miden latencia de lectura, throughput concurrente, escritura concurrente
+(varios Participantes pidiendo canciones a la vez) y una consulta agregada
+sobre un historial moderado — todas con márgenes generosos, pensadas para
+detectar una regresión grosera, no para cronometrar al milisegundo.
 
 ## Convenciones (ir completando a medida que el equipo decida)
 
